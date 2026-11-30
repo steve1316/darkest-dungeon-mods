@@ -1,0 +1,3 @@
+[submodule "vendor/ddx"]
+	path = vendor/ddx
+	url = https://github.com/coderdifference/ddx.git
