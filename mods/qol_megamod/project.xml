@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project>
+	<PreviewIconFile>preview_icon.png</PreviewIconFile>
+	<ItemDescriptionShort>Quality-of-life tweaks you set per campaign. Requires Darkest Dungeon Extender.</ItemDescriptionShort>
+	<ModDataPath/>
+	<Title>QoL Megamod</Title>
+	<Language>english</Language>
+	<UpdateDetails/>
+	<Visibility>private</Visibility>
+	<UploadMode>direct_upload</UploadMode>
+	<VersionMajor>0</VersionMajor>
+	<VersionMinor>1</VersionMinor>
+	<TargetBuild>0</TargetBuild>
+	<Tags>
+		<Tags>Gameplay Tweaks</Tags>
+	</Tags>
+	<ItemDescription>[h1]QoL Megamod[/h1]
+Quality-of-life tweaks in one mod, each one a setting you change per campaign.
+
+[b]Requires Darkest Dungeon Extender (DDX).[/b] Enable DDX and this mod in the campaign, then open [b]Mod Options[/b] from the pause menu.
+
+This is an early build. It has no gameplay tweaks yet.</ItemDescription>
+</project>

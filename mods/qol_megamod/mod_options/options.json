@@ -1,0 +1,19 @@
+{
+    "version": 1,
+    "id": "qolm.settings",
+    "title": "QoL Megamod",
+    "fields": [
+        {
+            "id": "log_level",
+            "label": "Log level",
+            "type": "enum",
+            "default": "info",
+            "choices": [
+                { "id": "off", "label": "Off" },
+                { "id": "info", "label": "Info" },
+                { "id": "debug", "label": "Debug" }
+            ],
+            "description": "How much QoL Megamod writes to qol_megamod.log in the game folder."
+        }
+    ]
+}
