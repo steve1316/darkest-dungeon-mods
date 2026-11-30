@@ -1,0 +1,13 @@
+# Build output
+bin/
+obj/
+publish/
+*.log
+
+# Generated mod files (tools/build.ps1 writes these)
+mods/*/engine/*.dll
+mods/*/localization/*.loc2
+mods/*/*_modfiles.txt
+
+# Editors
+.vs/
