@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using DDX.Managed;
 using QolMegamod.Features;
 
@@ -7,7 +8,10 @@ namespace QolMegamod;
 public sealed unsafe class QolClient : DDXClient
 {
     /// <summary>Every tweak, in the order they register and apply.</summary>
-    private readonly IFeature[] _features = [];
+    private readonly IFeature[] _features = [new Diagnostics()];
+
+    /// <summary>The features registered for each (point, phase). A key exists only once DDX accepted it, so a shared pair is registered once.</summary>
+    private readonly Dictionary<(string, HookPhase), List<IFeature>> _routes = [];
 
     /// <summary>True between a campaign's `loaded` event and its unload, so the unload runs once whichever path reports it first.</summary>
     private bool _campaignActive;
@@ -15,8 +19,45 @@ public sealed unsafe class QolClient : DDXClient
     /// <summary>The settings of the loaded campaign, or `Settings.Defaults` outside one.</summary>
     public Settings Current { get; private set; } = Settings.Defaults;
 
+    /// <summary>The DDX API, for features that read game objects.</summary>
+    public DDXApi Ddx => Api;
+
     /// <summary>Writes to `qol_megamod.log` beside the game's `app.log`.</summary>
     protected override string LogName => "qol_megamod";
+
+    /// <summary>Registers a feature for a hook point. DDX then sends that point to the feature's `OnHook`.</summary>
+    /// <param name="feature">The feature to route the point to.</param>
+    /// <param name="point">The DDX hook point name, such as `hp_heal`.</param>
+    /// <param name="phase">Before or after the game's own code.</param>
+    /// <returns>False when DDX does not know the point or rejected the registration.</returns>
+    public bool Hook(IFeature feature, string point, HookPhase phase)
+    {
+        if (!_routes.TryGetValue((point, phase), out var features))
+        {
+            if (!RegisterHook(point, phase))
+            {
+                Log(LogLevel.Info, $"hook {point} {phase}: registration failed");
+                return false;
+            }
+            _routes[(point, phase)] = features = [];
+        }
+        if (!features.Contains(feature))
+            features.Add(feature);
+        return true;
+    }
+
+    /// <summary>Wraps a catalogued game function for a feature. See `vendor/ddx/docs/15-game-hooks.md` for the ids and signatures.</summary>
+    /// <param name="id">The catalogue id, such as `Quest::System::GenerateQuestRewards`.</param>
+    /// <param name="wrapper">An unmanaged function with the game function's exact signature.</param>
+    /// <param name="next">The slot holding the next wrapper or the game function. Read it at call time.</param>
+    /// <returns>False when the id is unknown or the game's bytes differ from what DDX expects.</returns>
+    public bool Wrap(string id, nint wrapper, out GameHookNext next)
+    {
+        bool ok = WrapGameFunction(id, wrapper, out next);
+        if (!ok)
+            Log(LogLevel.Info, $"wrap {id}: failed");
+        return ok;
+    }
 
     /// <summary>Checks whether lines at a level are written. Use it to skip building costly debug text.</summary>
     /// <param name="level">The level to check. `LogLevel.Off` is never enabled.</param>
@@ -67,6 +108,16 @@ public sealed unsafe class QolClient : DDXClient
                     Api.Log($"{context.Event} draft: {context.Values.ToJsonString()}");
                 break;
         }
+    }
+
+    /// <summary>Sends a hook event to every feature registered for its point and phase.</summary>
+    /// <param name="context">The borrowed hook context, valid only during this call.</param>
+    protected override void OnHook(HookContext* context)
+    {
+        string point = Marshal.PtrToStringUTF8((nint)context->Point) ?? "";
+        if (_routes.TryGetValue((point, context->Phase), out var features))
+            foreach (var feature in features)
+                feature.OnHook(point, context);
     }
 
     /// <summary>Unloads when DDX reports the campaign closed. DDX on Windows never sends the Mod Options `unloaded` event.</summary>
